@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f3d2e">
+<title>Money Split</title>
+<style>
+  :root{
+    --bg:#f6f4ef; --card:#fff; --ink:#1d2320; --muted:#6b736f; --line:#e6e2da;
+    --brand:#0f3d2e; --brand-ink:#fff; --pos:#1f8a5b; --neg:#c8322b; --soft:#eef5f1; --warn:#fff6d6;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#0f1412; --card:#18201c; --ink:#e9eeeb; --muted:#9aa5a0; --line:#2a332e;
+      --brand:#1e5c46; --brand-ink:#fff; --pos:#5cc597; --neg:#ff7a70; --soft:#1d2a24; --warn:#2e2a14; }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);
+    font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans Bengali",sans-serif;-webkit-text-size-adjust:100%}
+  button,input,select,textarea{font:inherit;color:inherit}
+  header{background:var(--brand);color:var(--brand-ink);padding:16px;padding-top:calc(16px + env(safe-area-inset-top));
+    display:flex;align-items:center;gap:10px}
+  header h1{margin:0;font-size:20px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  header small{display:block;font-size:13px;opacity:.85;font-weight:400}
+  .hbtn{background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:999px;padding:7px 12px;font-size:14px;font-weight:600;cursor:pointer}
+  main{max-width:640px;margin:0 auto;padding:14px 16px 110px}
+  h2{font-size:17px;margin:18px 0 10px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+  .row{display:flex;align-items:center;gap:10px}
+  .grow{flex:1;min-width:0}
+  .muted{color:var(--muted);font-size:14px}
+  .small{font-size:13px}
+  .pos{color:var(--pos)} .neg{color:var(--neg)}
+  .btn{border:0;background:var(--brand);color:var(--brand-ink);border-radius:12px;padding:12px 16px;font-weight:700;cursor:pointer;width:100%}
+  .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+  .btn.danger{background:transparent;color:var(--neg);border:1px solid var(--line)}
+  .btn.sm{width:auto;padding:7px 12px;font-size:14px;border-radius:999px}
+  .seg{display:flex;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:12px}
+  .seg button{flex:1;border:0;background:transparent;padding:9px 6px;border-radius:9px;font-size:14px;font-weight:600;cursor:pointer}
+  .seg button.on{background:var(--brand);color:var(--brand-ink)}
+  label.f{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:10px 0 4px}
+  input[type=text],input[type=number],input[type=date],input[type=url],select{width:100%;padding:11px 12px;border:1px solid var(--line);
+    border-radius:10px;background:var(--card);min-height:44px}
+  .list .item{display:flex;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line);cursor:pointer}
+  .list .item:last-child{border-bottom:0}
+  .ico{width:38px;height:38px;border-radius:10px;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:19px;flex:0 0 38px}
+  .amt{text-align:right;font-weight:700;white-space:nowrap}
+  .amt small{display:block;font-weight:500;font-size:12px}
+  .datehd{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin:14px 2px 4px}
+  .fab{position:fixed;right:16px;bottom:calc(76px + env(safe-area-inset-bottom));border:0;background:var(--brand);color:#fff;
+    border-radius:999px;padding:14px 20px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer;z-index:6}
+  nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;
+    padding-bottom:env(safe-area-inset-bottom);z-index:5}
+  nav button{flex:1;border:0;background:transparent;color:var(--muted);font-size:12px;font-weight:600;padding:9px 2px 10px;
+    display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
+  nav button .i{font-size:20px;line-height:1}
+  nav button.on{color:var(--brand)}
+  @media (prefers-color-scheme: dark){nav button.on{color:var(--pos)}}
+  .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:none;align-items:flex-end;justify-content:center}
+  .sheet-bg.open{display:flex}
+  .sheet{background:var(--bg);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;
+    padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
+  .sheet h3{margin:0 0 6px;font-size:18px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 11px;font-size:14px;cursor:pointer}
+  .chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
+  .splitrow{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
+  .splitrow:last-child{border-bottom:0}
+  .splitrow input[type=checkbox]{width:20px;height:20px;accent-color:var(--brand)}
+  .splitrow input[type=number]{width:110px;min-height:38px;padding:7px 9px}
+  .note{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:14px;margin:10px 0}
+  .warn{background:var(--warn)}
+  .err{color:var(--neg);font-size:14px;min-height:20px;margin-top:6px}
+  .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(140px + env(safe-area-inset-bottom));background:#222;color:#fff;
+    padding:9px 14px;border-radius:999px;font-size:14px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none}
+  .toast.show{opacity:1}
+  .sync{font-size:12px;opacity:.85}
+  .empty{text-align:center;color:var(--muted);padding:28px 10px}
+  ol.steps{padding-left:20px;margin:6px 0} ol.steps li{margin:6px 0}
+  code{background:var(--soft);padding:1px 5px;border-radius:5px;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <button class="hbtn" id="backBtn" hidden aria-label="Back">←</button>
+  <h1 id="title">Money Split<small id="subtitle">Split expenses with friends</small></h1>
+  <span class="sync" id="sync"></span>
+</header>
+<main id="main"></main>
+<nav id="nav" hidden>
+  <button data-tab="expenses" class="on"><span class="i">🧾</span>Expenses</button>
+  <button data-tab="balances"><span class="i">⚖️</span>Balances</button>
+  <button data-tab="members"><span class="i">👥</span>Members</button>
+</nav>
+<button class="fab" id="fab" hidden>+ Add expense</button>
+<div class="sheet-bg" id="sheetBg"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+/* ---------- Config: paste your Apps Script web app URL here to skip the setup screen ---------- */
+var DEFAULT_API = '';
+
+var CATS = [['food','🍛','Food'],['groceries','🛒','Groceries'],['transport','🚗','Transport'],['stay','🏠','Stay'],
+  ['tickets','🎟️','Tickets'],['fun','🎉','Fun'],['other','📦','Other']];
+var CURRENCIES = ['EUR','USD','GBP','BDT','SEK','NOK','DKK','PLN','INR'];
+
+/* ---------- small helpers ---------- */
+var $ = function(s,r){return (r||document).querySelector(s);};
+var $$ = function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));};
+var store = {
+  get:function(k,d){try{var v=localStorage.getItem(k);return v===null?d:JSON.parse(v);}catch(e){return d;}},
+  set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+};
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function uid(n){var a='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789',s='',r=new Uint8Array(n||12);
+  (window.crypto||window.msCrypto).getRandomValues(r);for(var i=0;i<r.length;i++)s+=a[r[i]%a.length];return s;}
+function today(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function toCents(v){var n=Math.round(parseFloat(String(v).replace(',','.'))*100);return isFinite(n)?n:NaN;}
+function money(c,cur){var v=(c/100);try{return new Intl.NumberFormat(undefined,{style:'currency',currency:cur||'EUR'}).format(v);}catch(e){return v.toFixed(2)+' '+(cur||'');}}
+function fmtDate(s){try{return new Date(s+'T12:00:00').toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});}catch(e){return s;}}
+function toast(t){var el=$('#toast');el.textContent=t;el.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(function(){el.classList.remove('show');},1800);}
+
+/* ---------- routing state ---------- */
+function parseHash(){var h=location.hash.replace(/^#/,''),o={};h.split('&').forEach(function(p){var i=p.indexOf('=');if(i>0)o[decodeURIComponent(p.slice(0,i))]=decodeURIComponent(p.slice(i+1));});return o;}
+var api = DEFAULT_API || store.get('ms_api','');
+var hp = parseHash();
+if(hp.api){api=hp.api;store.set('ms_api',api);}
+var groupId = hp.g || null;
+var tab = 'expenses';
+
+/* ---------- data: event log per group, cached locally ---------- */
+var G = null; // {id, events:[], seq, pending:[], state}
+function loadCache(id){
+  var c=store.get('ms_g_'+id,null)||{events:[],seq:0,pending:[]};
+  return {id:id,events:c.events||[],seq:c.seq||0,pending:c.pending||[],state:null};
+}
+function saveCache(){if(G)store.set('ms_g_'+G.id,{events:G.events,seq:G.seq,pending:G.pending});}
+
+function reduce(events){
+  var s={name:'Group',currency:'EUR',members:{},order:[],expenses:{},settles:{}};
+  events.forEach(function(ev){
+    var d=ev.data||{};
+    switch(ev.type){
+      case 'group.create': case 'group.update':
+        if(d.name)s.name=d.name; if(d.currency)s.currency=d.currency; break;
+      case 'member.add':
+        if(!s.members[d.id]){s.members[d.id]={id:d.id,name:d.name,removed:false};s.order.push(d.id);} break;
+      case 'member.update':
+        if(s.members[d.id]){if(d.name)s.members[d.id].name=d.name;if('removed' in d)s.members[d.id].removed=!!d.removed;} break;
+      case 'expense.add': case 'expense.update':
+        s.expenses[d.id]=Object.assign({},s.expenses[d.id]||{},d,{ts:ev.ts}); break;
+      case 'expense.delete': delete s.expenses[d.id]; break;
+      case 'settle.add': s.settles[d.id]=Object.assign({},d,{ts:ev.ts}); break;
+      case 'settle.delete': delete s.settles[d.id]; break;
+    }
+  });
+  return s;
+}
+function allEvents(){return G.events.concat(G.pending);}
+function state(){if(!G.state)G.state=reduce(allEvents());return G.state;}
+
+/* split an expense into cents per member */
+function shares(e){
+  var sp=e.split||{mode:'equal',parts:{}}, ids=Object.keys(sp.parts||{}), out={};
+  if(!ids.length) return out;
+  if(sp.mode==='exact'){ids.forEach(function(id){out[id]=Math.round(+sp.parts[id]||0);});return out;}
+  var w=ids.map(function(id){return sp.mode==='shares'?Math.max(0,+sp.parts[id]||0):1;});
+  var tw=w.reduce(function(a,b){return a+b;},0); if(!tw) return out;
+  var given=0;
+  ids.forEach(function(id,i){out[id]=Math.floor(e.amount*w[i]/tw);given+=out[id];});
+  for(var i=0;given<e.amount;i=(i+1)%ids.length){if(w[i]>0){out[ids[i]]++;given++;}}
+  return out;
+}
+function balances(s){
+  var b={};s.order.forEach(function(id){b[id]=0;});
+  Object.keys(s.expenses).forEach(function(k){var e=s.expenses[k],sh=shares(e);
+    b[e.paidBy]=(b[e.paidBy]||0)+e.amount;Object.keys(sh).forEach(function(id){b[id]=(b[id]||0)-sh[id];});});
+  Object.keys(s.settles).forEach(function(k){var t=s.settles[k];b[t.from]=(b[t.from]||0)+t.amount;b[t.to]=(b[t.to]||0)-t.amount;});
+  return b;
+}
+function simplify(b){
+  var cr=[],db=[];Object.keys(b).forEach(function(id){if(b[id]>0)cr.push([id,b[id]]);else if(b[id]<0)db.push([id,-b[id]]);});
+  cr.sort(function(a,c){return c[1]-a[1];});db.sort(function(a,c){return c[1]-a[1];});
+  var out=[],i=0,j=0;
+  while(i<db.length&&j<cr.length){var x=Math.min(db[i][1],cr[j][1]);if(x>0)out.push({from:db[i][0],to:cr[j][0],amount:x});
+    db[i][1]-=x;cr[j][1]-=x;if(db[i][1]===0)i++;if(cr[j][1]===0)j++;}
+  return out;
+}
+
+/* ---------- sync with the Google Sheet ---------- */
+var syncing=false, pollT=null;
+function setSync(t){$('#sync').textContent=t;}
+function pull(){
+  if(!api||!G) return Promise.resolve();
+  var url=api+(api.indexOf('?')<0?'?':'&')+'group='+encodeURIComponent(G.id)+'&since='+G.seq;
+  return fetch(url).then(function(r){return r.json();}).then(function(j){
+    if(!j.ok) throw new Error(j.error||'Load failed');
+    if(j.events.length){
+      var have={};G.events.forEach(function(e){have[e.seq]=1;});
+      j.events.forEach(function(e){if(!have[e.seq])G.events.push(e);});
+      G.events.sort(function(a,b){return a.seq-b.seq;});
+      G.seq=G.events[G.events.length-1].seq;
+      // drop pending events that the server now has
+      var ids={};j.events.forEach(function(e){if(e.data&&e.data._cid)ids[e.data._cid]=1;});
+      G.pending=G.pending.filter(function(p){return !ids[p.data._cid];});
+      G.state=null;saveCache();render();
+    }
+  });
+}
+function push(){
+  if(!api||!G||!G.pending.length||syncing) return Promise.resolve();
+  syncing=true;setSync('Saving…');
+  var batch=G.pending.slice(0,50).map(function(p){return {type:p.type,data:p.data};});
+  return fetch(api,{method:'POST',body:JSON.stringify({group:G.id,events:batch})})
+    .then(function(r){return r.json();}).then(function(j){if(!j.ok)throw new Error(j.error||'Save failed');})
+    .then(pull).then(function(){syncing=false;setSync('Saved ✓');})
+    .catch(function(){syncing=false;setSync('Offline · will retry');});
+}
+function sync(){
+  if(!G) return;
+  setSync('Syncing…');
+  push().then(pull).then(function(){if(!syncing)setSync(G.pending.length?'Offline · will retry':'Synced ✓');})
+    .catch(function(){setSync(G.pending.length?'Offline · will retry':'Offline');});
+}
+function emit(type,data){
+  data=Object.assign({},data,{_cid:uid(10)});
+  G.pending.push({type:type,data:data,ts:Date.now(),seq:Infinity});
+  G.state=null;saveCache();render();push();
+}
+function startPolling(){clearInterval(pollT);pollT=setInterval(function(){if(document.visibilityState==='visible')sync();},15000);}
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&G)sync();});
+window.addEventListener('online',function(){if(G)sync();});
+
+/* ---------- groups the user has on this device ---------- */
+function myGroups(){return store.get('ms_groups',[]);}
+function rememberGroup(id,name){var l=myGroups().filter(function(g){return g.id!==id;});l.unshift({id:id,name:name});store.set('ms_groups',l.slice(0,30));}
+function me(){return G?store.get('ms_me_'+G.id,''):'';}
+function setMe(id){store.set('ms_me_'+G.id,id);}
+function shareLink(){return location.origin+location.pathname+'#g='+G.id+(DEFAULT_API?'':'&api='+encodeURIComponent(api));}
+
+/* ---------- rendering ---------- */
+function header(title,sub,back){
+  $('#title').innerHTML=esc(title)+'<small>'+esc(sub||'')+'</small>';
+  $('#backBtn').hidden=!back;
+}
+function render(){
+  if(!api) return renderSetup();
+  if(!G) return renderHome();
+  var s=state();
+  rememberGroup(G.id,s.name);
+  header(s.name,Object.keys(s.members).length?activeMembers(s).length+' members · '+s.currency:'Loading…',true);
+  $('#nav').hidden=false;
+  $$('#nav button').forEach(function(b){b.classList.toggle('on',b.dataset.tab===tab);});
+  $('#fab').hidden=tab!=='expenses';
+  if(s.order.length&&!me()) return renderWhoAmI(s);
+  if(tab==='expenses') renderExpenses(s);
+  else if(tab==='balances') renderBalances(s);
+  else renderMembers(s);
+}
+function activeMembers(s){return s.order.map(function(id){return s.members[id];}).filter(function(m){return !m.removed;});}
+function nameOf(s,id){var m=s.members[id];return m?m.name:'?';}
+
+function renderSetup(){
+  header('Money Split','One-time setup',false);
+  $('#nav').hidden=true;$('#fab').hidden=true;
+  $('#main').innerHTML=
+   '<div class="card"><b>Connect your Google Sheet</b><p class="muted">Expenses are stored in a Google Sheet you own. It\u2019s free and takes about 5 minutes, once.</p>'+
+   '<ol class="steps small"><li>Create a new Google Sheet.</li><li>Open <b>Extensions → Apps Script</b>, replace the code with <code>apps-script.gs</code> from this project, and save.</li>'+
+   '<li><b>Deploy → New deployment → Web app</b>. Execute as: <b>Me</b>. Who has access: <b>Anyone</b>. Deploy and allow access.</li>'+
+   '<li>Copy the Web app URL (ends with <code>/exec</code>) and paste it below.</li></ol>'+
+   '<label class="f" for="apiIn">Web app URL</label><input id="apiIn" type="url" placeholder="https://script.google.com/macros/s/…/exec">'+
+   '<div class="err" id="apiErr"></div><button class="btn" id="apiSave">Connect</button></div>'+
+   '<p class="muted small">Got a group link from a friend? Just open it, no setup needed.</p>';
+  $('#apiSave').onclick=function(){
+    var v=$('#apiIn').value.trim();
+    if(!/^https:\/\/script\.google(usercontent)?\.com\/.+/.test(v)){$('#apiErr').textContent='That doesn\u2019t look like an Apps Script web app URL.';return;}
+    api=v;store.set('ms_api',api);render();
+  };
+}
+
+function renderHome(){
+  header('Money Split','Split expenses with friends',false);
+  $('#nav').hidden=true;$('#fab').hidden=true;setSync('');
+  var gs=myGroups();
+  $('#main').innerHTML=
+    '<button class="btn" id="newG">+ New group</button>'+
+    '<h2>Your groups</h2>'+
+    (gs.length?'<div class="card list">'+gs.map(function(g){return '<div class="item" data-g="'+esc(g.id)+'"><div class="ico">👥</div><div class="grow"><b>'+esc(g.name)+'</b></div><span class="muted">›</span></div>';}).join('')+'</div>'
+      :'<div class="card empty">No groups yet. Create one, or open a group link a friend shared.</div>')+
+    '<p class="muted small" style="margin-top:18px">Data lives in your Google Sheet. <a href="#" id="resetApi">Change sheet</a></p>';
+  $('#newG').onclick=openNewGroup;
+  $$('[data-g]').forEach(function(el){el.onclick=function(){openGroup(el.dataset.g);};});
+  $('#resetApi').onclick=function(e){e.preventDefault();if(confirmBox('Disconnect this sheet on this device?')){store.set('ms_api','');api='';render();}};
+}
+function confirmBox(t){return window.confirm(t);}
+
+function renderWhoAmI(s){
+  $('#fab').hidden=true;
+  $('#main').innerHTML='<div class="card"><b>Who are you?</b><p class="muted">Pick your name so the app can show what you owe. Saved on this phone only.</p><div class="chips" id="whoChips">'+
+    activeMembers(s).map(function(m){return '<button class="chip" data-id="'+m.id+'">'+esc(m.name)+'</button>';}).join('')+'</div></div>';
+  $$('#whoChips .chip').forEach(function(b){b.onclick=function(){setMe(b.dataset.id);render();};});
+}
+
+function renderExpenses(s){
+  var b=balances(s), my=me(), list=[];
+  Object.keys(s.expenses).forEach(function(k){list.push(Object.assign({kind:'e'},s.expenses[k]));});
+  Object.keys(s.settles).forEach(function(k){list.push(Object.assign({kind:'s'},s.settles[k]));});
+  list.sort(function(a,c){return (c.date||'').localeCompare(a.date||'')||(c.ts||0)-(a.ts||0);});
+  var total=Object.keys(s.expenses).reduce(function(a,k){return a+s.expenses[k].amount;},0);
+  var mine=b[my]||0;
+  var html='<div class="card row"><div class="grow"><div class="muted small">Total spent</div><b style="font-size:20px">'+money(total,s.currency)+'</b></div>'+
+    '<div style="text-align:right"><div class="muted small">'+esc(nameOf(s,my))+'</div><b class="'+(mine>0?'pos':mine<0?'neg':'')+'">'+
+    (mine>0?'gets back '+money(mine,s.currency):mine<0?'owes '+money(-mine,s.currency):'all settled')+'</b></div></div>';
+  if(!list.length) html+='<div class="card empty">No expenses yet. Tap “+ Add expense”.</div>';
+  var last='';
+  list.forEach(function(x){
+    if(x.date!==last){html+='<div class="datehd">'+esc(fmtDate(x.date))+'</div>';last=x.date;}
+    if(x.kind==='s'){
+      html+='<div class="card list"><div class="item" data-s="'+x.id+'"><div class="ico">💸</div><div class="grow"><b>'+esc(nameOf(s,x.from))+' paid '+esc(nameOf(s,x.to))+'</b><div class="muted small">Settlement</div></div><div class="amt">'+money(x.amount,s.currency)+'</div></div></div>';
+      return;
+    }
+    var sh=shares(x), cat=CATS.filter(function(c){return c[0]===x.category;})[0]||CATS[6];
+    var meNet=(x.paidBy===my?x.amount:0)-(sh[my]||0);
+    var meTxt=meNet>0?'<small class="pos">you lent '+money(meNet,s.currency)+'</small>':meNet<0?'<small class="neg">you owe '+money(-meNet,s.currency)+'</small>':'<small class="muted">not involved</small>';
+    html+='<div class="card list"><div class="item" data-e="'+x.id+'"><div class="ico">'+cat[1]+'</div><div class="grow"><b>'+esc(x.desc)+'</b><div class="muted small">'+esc(nameOf(s,x.paidBy))+' paid · split '+Object.keys(sh).length+' ways</div></div>'+
+      '<div class="amt">'+money(x.amount,s.currency)+meTxt+'</div></div></div>';
+  });
+  $('#main').innerHTML=html;
+  $$('[data-e]').forEach(function(el){el.onclick=function(){openExpense(s.expenses[el.dataset.e]);};});
+  $$('[data-s]').forEach(function(el){el.onclick=function(){openSettleDetail(s.settles[el.dataset.s]);};});
+}
+
+function renderBalances(s){
+  var b=balances(s), plan=simplify(b), my=me();
+  var html='<h2>Who owes what</h2><div class="card list">'+s.order.filter(function(id){return !s.members[id].removed||b[id];}).map(function(id){
+    var v=b[id]||0;return '<div class="item"><div class="ico">'+(id===my?'🙋':'👤')+'</div><div class="grow"><b>'+esc(nameOf(s,id))+'</b></div><div class="amt '+(v>0?'pos':v<0?'neg':'muted')+'">'+
+      (v>0?'gets '+money(v,s.currency):v<0?'owes '+money(-v,s.currency):'settled')+'</div></div>';}).join('')+'</div>';
+  html+='<h2>Settle up</h2>';
+  if(!plan.length) html+='<div class="card empty">Everyone is settled up 🎉</div>';
+  else html+='<div class="card list">'+plan.map(function(p,i){return '<div class="item"><div class="grow"><b>'+esc(nameOf(s,p.from))+'</b> → <b>'+esc(nameOf(s,p.to))+'</b><div class="muted small">'+money(p.amount,s.currency)+'</div></div><button class="btn sm" data-pay="'+i+'">Mark paid</button></div>';}).join('')+'</div>'+
+    '<p class="muted small">Fewest payments to settle everyone.</p>';
+  html+='<button class="btn ghost" id="shareSum">Copy summary for WhatsApp</button>';
+  $('#main').innerHTML=html;
+  $$('[data-pay]').forEach(function(btn){btn.onclick=function(){var p=plan[+btn.dataset.pay];
+    if(confirmBox(nameOf(s,p.from)+' paid '+nameOf(s,p.to)+' '+money(p.amount,s.currency)+'?'))
+      emit('settle.add',{id:uid(10),from:p.from,to:p.to,amount:p.amount,date:today(),by:me()});};});
+  $('#shareSum').onclick=function(){
+    var t='💰 '+s.name+'\n\n'+s.order.map(function(id){var v=b[id]||0;return '• '+nameOf(s,id)+': '+(v>0?'gets '+money(v,s.currency):v<0?'owes '+money(-v,s.currency):'settled');}).join('\n')+
+      (plan.length?'\n\nTo settle:\n'+plan.map(function(p){return '• '+nameOf(s,p.from)+' → '+nameOf(s,p.to)+': '+money(p.amount,s.currency);}).join('\n'):'\n\nAll settled 🎉')+'\n\n'+shareLink();
+    copy(t);
+  };
+}
+
+function renderMembers(s){
+  var b=balances(s);
+  var html='<h2>Members</h2><div class="card list">'+activeMembers(s).map(function(m){return '<div class="item" data-m="'+m.id+'"><div class="ico">'+(m.id===me()?'🙋':'👤')+'</div><div class="grow"><b>'+esc(m.name)+'</b>'+(m.id===me()?'<div class="muted small">You</div>':'')+'</div><span class="muted">Edit</span></div>';}).join('')+'</div>'+
+    '<div class="card"><label class="f" for="newM">Add a member</label><div class="row"><input id="newM" type="text" placeholder="Name" maxlength="40"><button class="btn sm" id="addM">Add</button></div></div>'+
+    '<h2>Invite</h2><div class="card"><p class="muted small" style="margin-top:0">Anyone with this link can view and add expenses.</p><div class="row"><button class="btn sm" id="copyLink">Copy link</button><a class="btn sm ghost" id="waLink" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">Share on WhatsApp</a></div></div>'+
+    '<h2>Group</h2><div class="card"><label class="f" for="gName">Name</label><input id="gName" type="text" value="'+esc(s.name)+'" maxlength="60">'+
+    '<label class="f" for="gCur">Currency</label><select id="gCur">'+CURRENCIES.map(function(c){return '<option'+(c===s.currency?' selected':'')+'>'+c+'</option>';}).join('')+'</select>'+
+    '<div style="height:10px"></div><button class="btn ghost" id="saveG">Save group</button></div>'+
+    '<button class="btn ghost" id="switchMe">I\u2019m not '+esc(nameOf(s,me()))+'</button>';
+  $('#main').innerHTML=html;
+  $('#addM').onclick=function(){var n=$('#newM').value.trim();if(!n)return;emit('member.add',{id:uid(8),name:n});toast('Added '+n);};
+  $('#copyLink').onclick=function(){copy(shareLink());};
+  $('#waLink').href='https://wa.me/?text='+encodeURIComponent('Join "'+s.name+'" on Money Split: '+shareLink());
+  $('#saveG').onclick=function(){var n=$('#gName').value.trim()||s.name;emit('group.update',{name:n,currency:$('#gCur').value});toast('Saved');};
+  $('#switchMe').onclick=function(){setMe('');render();};
+  $$('[data-m]').forEach(function(el){el.onclick=function(){var m=s.members[el.dataset.m];
+    openSheet('<h3>'+esc(m.name)+'</h3><label class="f" for="mName">Name</label><input id="mName" type="text" value="'+esc(m.name)+'" maxlength="40"><div style="height:12px"></div>'+
+      '<button class="btn" id="mSave">Save</button><div style="height:8px"></div>'+
+      ((b[m.id]||0)===0?'<button class="btn danger" id="mDel">Remove from group</button>':'<p class="muted small">Can\u2019t remove: balance isn\u2019t zero yet.</p>'));
+    $('#mSave').onclick=function(){var n=$('#mName').value.trim();if(n)emit('member.update',{id:m.id,name:n});closeSheet();};
+    var del=$('#mDel');if(del)del.onclick=function(){if(confirmBox('Remove '+m.name+'?')){emit('member.update',{id:m.id,removed:true});closeSheet();}};
+  };});
+}
+
+/* ---------- sheets ---------- */
+function openSheet(html){$('#sheet').innerHTML=html;$('#sheetBg').classList.add('open');}
+function closeSheet(){$('#sheetBg').classList.remove('open');}
+$('#sheetBg').addEventListener('click',function(e){if(e.target===this)closeSheet();});
+
+function openNewGroup(){
+  openSheet('<h3>New group</h3><label class="f" for="ngName">Group name</label><input id="ngName" type="text" placeholder="e.g. Tartu trip" maxlength="60">'+
+    '<label class="f" for="ngCur">Currency</label><select id="ngCur">'+CURRENCIES.map(function(c){return '<option>'+c+'</option>';}).join('')+'</select>'+
+    '<label class="f" for="ngMembers">Members (one per line, you first)</label><textarea id="ngMembers" rows="5" style="width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)" placeholder="Masud\nMomin\nForhad"></textarea>'+
+    '<div class="err" id="ngErr"></div><button class="btn" id="ngCreate">Create group</button>');
+  $('#ngCreate').onclick=function(){
+    var name=$('#ngName').value.trim(), names=$('#ngMembers').value.split('\n').map(function(x){return x.trim();}).filter(Boolean);
+    if(!name){$('#ngErr').textContent='Give the group a name.';return;}
+    if(names.length<2){$('#ngErr').textContent='Add at least 2 members.';return;}
+    var id=uid(14);
+    G=loadCache(id);
+    emitMany([{type:'group.create',data:{name:name,currency:$('#ngCur').value}}].concat(names.map(function(n){return {type:'member.add',data:{id:uid(8),name:n}};})));
+    var s=state();setMe(s.order[0]);
+    closeSheet();go(id);
+  };
+}
+function emitMany(list){list.forEach(function(x){G.pending.push({type:x.type,data:Object.assign({},x.data,{_cid:uid(10)}),ts:Date.now(),seq:Infinity});});G.state=null;saveCache();push();}
+
+function openExpense(ex){
+  var s=state(), editing=!!ex, act=activeMembers(s);
+  ex=ex||{id:uid(10),desc:'',amount:0,date:today(),paidBy:me()||act[0].id,category:'food',split:{mode:'equal',parts:{}}};
+  var mode=(ex.split&&ex.split.mode)||'equal', parts=Object.assign({},(ex.split&&ex.split.parts)||{});
+  if(!editing) act.forEach(function(m){parts[m.id]=1;});
+  // members shown in the split: active ones plus anyone already in this expense
+  var ids=act.map(function(m){return m.id;});Object.keys(parts).forEach(function(id){if(ids.indexOf(id)<0&&s.members[id])ids.push(id);});
+  function splitRows(){
+    return ids.map(function(id){var inc=id in parts, v=parts[id];
+      var ctl=mode==='equal'?'<input type="checkbox" data-inc="'+id+'"'+(inc?' checked':'')+'>'
+        :'<input type="number" inputmode="decimal" min="0" step="'+(mode==='exact'?'0.01':'1')+'" data-val="'+id+'" value="'+(inc?(mode==='exact'?(v/100).toFixed(2):v):'')+'" placeholder="0">';
+      return '<div class="splitrow"><div class="grow">'+esc(nameOf(s,id))+'</div>'+ctl+'</div>';}).join('');
+  }
+  openSheet('<h3>'+(editing?'Edit expense':'Add expense')+'</h3>'+
+    '<label class="f" for="exDesc">What for?</label><input id="exDesc" type="text" maxlength="80" placeholder="e.g. Groceries" value="'+esc(ex.desc)+'">'+
+    '<div class="row"><div class="grow"><label class="f" for="exAmt">Amount ('+esc(s.currency)+')</label><input id="exAmt" type="number" inputmode="decimal" min="0" step="0.01" value="'+(ex.amount?(ex.amount/100).toFixed(2):'')+'"></div>'+
+    '<div class="grow"><label class="f" for="exDate">Date</label><input id="exDate" type="date" value="'+esc(ex.date)+'"></div></div>'+
+    '<label class="f" for="exPaid">Paid by</label><select id="exPaid">'+ids.map(function(id){return '<option value="'+id+'"'+(id===ex.paidBy?' selected':'')+'>'+esc(nameOf(s,id))+'</option>';}).join('')+'</select>'+
+    '<label class="f">Category</label><div class="chips" id="exCat">'+CATS.map(function(c){return '<button class="chip'+(c[0]===ex.category?' on':'')+'" data-c="'+c[0]+'">'+c[1]+' '+c[2]+'</button>';}).join('')+'</div>'+
+    '<label class="f">Split</label><div class="seg" id="exMode"><button data-m="equal">Equally</button><button data-m="exact">Exact amounts</button><button data-m="shares">Shares</button></div>'+
+    '<div class="muted small" id="exHint"></div><div class="card" id="exSplit" style="padding:4px 12px"></div>'+
+    '<div class="err" id="exErr"></div><button class="btn" id="exSave">'+(editing?'Save changes':'Add expense')+'</button>'+
+    (editing?'<div style="height:8px"></div><button class="btn danger" id="exDel">Delete expense</button>':''));
+  var cat=ex.category;
+  $$('#exCat .chip').forEach(function(b){b.onclick=function(){cat=b.dataset.c;$$('#exCat .chip').forEach(function(x){x.classList.toggle('on',x===b);});};});
+  function readSplit(){
+    if(mode==='equal'){$$('[data-inc]').forEach(function(c){if(c.checked)parts[c.dataset.inc]=1;else delete parts[c.dataset.inc];});}
+    else $$('[data-val]').forEach(function(i){var id=i.dataset.val,v=i.value.trim();
+      if(v===''||+v===0)delete parts[id];else parts[id]=mode==='exact'?toCents(v):Math.max(0,parseFloat(v)||0);});
+  }
+  function hint(){
+    var amt=toCents($('#exAmt').value||0)||0, t='';
+    if(mode==='equal'){var n=Object.keys(parts).length;t=n?money(Math.floor(amt/n),s.currency)+' each · '+n+' people':'Tick who shares this';}
+    else if(mode==='exact'){var sum=Object.keys(parts).reduce(function(a,k){return a+(parts[k]||0);},0),left=amt-sum;
+      t=left===0?'Adds up ✓':(left>0?money(left,s.currency)+' left to assign':money(-left,s.currency)+' too much');}
+    else t='e.g. a family of 4 = 4 shares, a couple = 2';
+    $('#exHint').textContent=t;
+  }
+  function drawSplit(){
+    $$('#exMode button').forEach(function(b){b.classList.toggle('on',b.dataset.m===mode);});
+    $('#exSplit').innerHTML=splitRows();
+    $$('#exSplit input').forEach(function(i){i.oninput=i.onchange=function(){readSplit();hint();};});
+    hint();
+  }
+  $$('#exMode button').forEach(function(b){b.onclick=function(){readSplit();var keep=Object.keys(parts);
+    mode=b.dataset.m;parts={};keep.forEach(function(id){parts[id]=mode==='exact'?0:1;});
+    if(mode==='exact'){var amt=toCents($('#exAmt').value||0)||0;var tmp=shares({amount:amt,split:{mode:'equal',parts:keep.reduce(function(o,id){o[id]=1;return o;},{})}});keep.forEach(function(id){parts[id]=tmp[id]||0;});}
+    drawSplit();};});
+  $('#exAmt').oninput=hint;
+  drawSplit();
+  $('#exSave').onclick=function(){
+    readSplit();
+    var amt=toCents($('#exAmt').value), d=$('#exDesc').value.trim(), err='';
+    if(!d) err='Add a description.'; else if(!(amt>0)) err='Enter an amount.';
+    else if(!Object.keys(parts).length) err='Pick at least one person to split with.';
+    else if(mode==='exact'){var sum=Object.keys(parts).reduce(function(a,k){return a+(parts[k]||0);},0);if(sum!==amt)err='Exact amounts must add up to '+money(amt,s.currency)+'.';}
+    if(err){$('#exErr').textContent=err;return;}
+    emit(editing?'expense.update':'expense.add',{id:ex.id,desc:d,amount:amt,date:$('#exDate').value||today(),paidBy:$('#exPaid').value,category:cat,split:{mode:mode,parts:parts},by:me()});
+    closeSheet();toast(editing?'Saved':'Added');
+  };
+  var del=$('#exDel');if(del)del.onclick=function(){if(confirmBox('Delete "'+ex.desc+'"?')){emit('expense.delete',{id:ex.id});closeSheet();toast('Deleted');}};
+}
+
+function openSettleDetail(t){
+  var s=state();
+  openSheet('<h3>💸 Settlement</h3><p>'+esc(nameOf(s,t.from))+' paid '+esc(nameOf(s,t.to))+' <b>'+money(t.amount,s.currency)+'</b></p><p class="muted small">'+esc(fmtDate(t.date))+'</p>'+
+    '<button class="btn danger" id="stDel">Undo this payment</button>');
+  $('#stDel').onclick=function(){emit('settle.delete',{id:t.id});closeSheet();};
+}
+
+function copy(t){
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){toast('Copied');},function(){window.prompt('Copy this:',t);});
+}
+
+/* ---------- navigation ---------- */
+function openGroup(id){go(id);}
+function go(id){
+  if(id){location.hash='g='+id;}else{location.hash='';}
+}
+window.addEventListener('hashchange',function(){
+  var h=parseHash();
+  if(h.api){api=h.api;store.set('ms_api',api);}
+  if(h.g){if(!G||G.id!==h.g){G=loadCache(h.g);tab='expenses';sync();}if(!pollT)startPolling();}
+  else{G=null;clearInterval(pollT);pollT=null;}
+  render();
+});
+$('#backBtn').onclick=function(){go(null);};
+$$('#nav button').forEach(function(b){b.onclick=function(){tab=b.dataset.tab;render();window.scrollTo(0,0);};});
+$('#fab').onclick=function(){openExpense(null);};
+
+if(groupId){G=loadCache(groupId);}
+render();
+if(G){sync();startPolling();}
+})();
+</script>
+</body>
+</html>
