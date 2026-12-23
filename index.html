@@ -342,11 +342,15 @@ function renderBalances(s){
   if(!plan.length) html+='<div class="card empty">Everyone is settled up 🎉</div>';
   else html+='<div class="card list">'+plan.map(function(p,i){return '<div class="item"><div class="grow"><b>'+esc(nameOf(s,p.from))+'</b> → <b>'+esc(nameOf(s,p.to))+'</b><div class="muted small">'+money(p.amount,s.currency)+'</div></div><button class="btn sm" data-pay="'+i+'">Mark paid</button></div>';}).join('')+'</div>'+
     '<p class="muted small">Fewest payments to settle everyone.</p>';
-  html+='<button class="btn ghost" id="shareSum">Copy summary for WhatsApp</button>';
+  html+='<button class="btn" id="recPay">💸 Record a payment</button><div style="height:8px"></div>'+
+    '<button class="btn ghost" id="shareSum">Copy summary for WhatsApp</button>';
   $('#main').innerHTML=html;
-  $$('[data-pay]').forEach(function(btn){btn.onclick=function(){var p=plan[+btn.dataset.pay];
-    if(confirmBox(nameOf(s,p.from)+' paid '+nameOf(s,p.to)+' '+money(p.amount,s.currency)+'?'))
-      emit('settle.add',{id:uid(10),from:p.from,to:p.to,amount:p.amount,date:today(),by:me()});};});
+  $$('[data-pay]').forEach(function(btn){btn.onclick=function(){openSettleForm(plan[+btn.dataset.pay]);};});
+  $('#recPay').onclick=function(){
+    // default: what I owe to the person I owe most, else blank
+    var mine=plan.filter(function(p){return p.from===me();})[0];
+    openSettleForm(mine||{from:me(),to:'',amount:0});
+  };
   $('#shareSum').onclick=function(){
     var t='💰 '+s.name+'\n\n'+s.order.map(function(id){var v=b[id]||0;return '• '+nameOf(s,id)+': '+(v>0?'gets '+money(v,s.currency):v<0?'owes '+money(-v,s.currency):'settled');}).join('\n')+
       (plan.length?'\n\nTo settle:\n'+plan.map(function(p){return '• '+nameOf(s,p.from)+' → '+nameOf(s,p.to)+': '+money(p.amount,s.currency);}).join('\n'):'\n\nAll settled 🎉')+'\n\n'+shareLink();
@@ -464,6 +468,29 @@ function openExpense(ex){
   var del=$('#exDel');if(del)del.onclick=function(){if(confirmBox('Delete "'+ex.desc+'"?')){emit('expense.delete',{id:ex.id});closeSheet();toast('Deleted');}};
 }
 
+function openSettleForm(p){
+  var s=state(), act=activeMembers(s), b=balances(s);
+  function opts(sel){return act.map(function(m){return '<option value="'+m.id+'"'+(m.id===sel?' selected':'')+'>'+esc(m.name)+(m.id===me()?' (you)':'')+'</option>';}).join('');}
+  var to=p.to||(act.filter(function(m){return m.id!==p.from;})[0]||{}).id;
+  openSheet('<h3>💸 Record a payment</h3><p class="muted small" style="margin-top:0">Money paid back outside the app (cash, bank transfer, MobilePay…). Part payments are fine.</p>'+
+    '<label class="f" for="stFrom">Who paid</label><select id="stFrom">'+opts(p.from)+'</select>'+
+    '<label class="f" for="stTo">Paid to</label><select id="stTo">'+opts(to)+'</select>'+
+    '<div class="row"><div class="grow"><label class="f" for="stAmt">Amount ('+esc(s.currency)+')</label><input id="stAmt" type="number" inputmode="decimal" min="0" step="0.01" value="'+(p.amount?(p.amount/100).toFixed(2):'')+'"></div>'+
+    '<div class="grow"><label class="f" for="stDate">Date</label><input id="stDate" type="date" value="'+today()+'"></div></div>'+
+    '<div class="muted small" id="stHint" style="margin-top:6px"></div><div class="err" id="stErr"></div><button class="btn" id="stSave">Save payment</button>');
+  function hint(){
+    var f=$('#stFrom').value, v=b[f]||0;
+    $('#stHint').textContent=v<0?nameOf(s,f)+' owes '+money(-v,s.currency)+' in total':nameOf(s,f)+' doesn\u2019t owe anything right now';
+  }
+  $('#stFrom').onchange=hint; hint();
+  $('#stSave').onclick=function(){
+    var f=$('#stFrom').value, t=$('#stTo').value, a=toCents($('#stAmt').value);
+    if(f===t){$('#stErr').textContent='Pick two different people.';return;}
+    if(!(a>0)){$('#stErr').textContent='Enter an amount.';return;}
+    emit('settle.add',{id:uid(10),from:f,to:t,amount:a,date:$('#stDate').value||today(),by:me()});
+    closeSheet();toast('Payment saved');
+  };
+}
 function openSettleDetail(t){
   var s=state();
   openSheet('<h3>💸 Settlement</h3><p>'+esc(nameOf(s,t.from))+' paid '+esc(nameOf(s,t.to))+' <b>'+money(t.amount,s.currency)+'</b></p><p class="muted small">'+esc(fmtDate(t.date))+'</p>'+
