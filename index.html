@@ -277,7 +277,14 @@ function renderSetup(){
   $('#apiSave').onclick=function(){
     var v=$('#apiIn').value.trim();
     if(!/^https:\/\/script\.google(usercontent)?\.com\/.+/.test(v)){$('#apiErr').textContent='That doesn\u2019t look like an Apps Script web app URL.';return;}
-    api=v;store.set('ms_api',api);render();
+    if(/\/a\/macros\//.test(v)){$('#apiErr').textContent='This URL is from a work/school Google account, which blocks outside access. Deploy from a personal Gmail account instead.';return;}
+    $('#apiErr').textContent='Testing connection…';
+    fetch(v+(v.indexOf('?')<0?'?':'&')+'group=connectiontest&since=0').then(function(r){return r.json();}).then(function(j){
+      if(!j||!j.ok) throw new Error('bad');
+      api=v;store.set('ms_api',api);render();if(G)sync();
+    }).catch(function(){
+      $('#apiErr').textContent='Can\u2019t reach this sheet. In Apps Script: Deploy \u2192 Manage deployments \u2192 check \u201cWho has access\u201d is \u201cAnyone\u201d, then copy that Web app URL.';
+    });
   };
 }
 
@@ -290,8 +297,11 @@ function renderHome(){
     '<h2>Your groups</h2>'+
     (gs.length?'<div class="card list">'+gs.map(function(g){return '<div class="item" data-g="'+esc(g.id)+'"><div class="ico">👥</div><div class="grow"><b>'+esc(g.name)+'</b></div><span class="muted">›</span></div>';}).join('')+'</div>'
       :'<div class="card empty">No groups yet. Create one, or open a group link a friend shared.</div>')+
-    '<p class="muted small" style="margin-top:18px">Data lives in your Google Sheet. <a href="#" id="resetApi">Change sheet</a></p>';
+    '<p class="muted small" style="margin-top:18px">Data lives in your Google Sheet. <span id="conn"></span> <a href="#" id="resetApi">Change sheet</a></p>';
   $('#newG').onclick=openNewGroup;
+  fetch(api+(api.indexOf('?')<0?'?':'&')+'group=connectiontest&since=0').then(function(r){return r.json();})
+    .then(function(j){var c=$('#conn');if(c)c.textContent=j&&j.ok?'Connected ✓':'Not connected ✗';})
+    .catch(function(){var c=$('#conn');if(c)c.innerHTML='<b class="neg">Not connected ✗</b>';});
   $$('[data-g]').forEach(function(el){el.onclick=function(){openGroup(el.dataset.g);};});
   $('#resetApi').onclick=function(e){e.preventDefault();if(confirmBox('Disconnect this sheet on this device?')){store.set('ms_api','');api='';render();}};
 }
@@ -407,6 +417,7 @@ function emitMany(list){list.forEach(function(x){G.pending.push({type:x.type,dat
 
 function openExpense(ex){
   var s=state(), editing=!!ex, act=activeMembers(s);
+  if(!act.length){toast('This group hasn\u2019t loaded yet. Check the sheet connection.');return;}
   ex=ex||{id:uid(10),desc:'',amount:0,date:today(),paidBy:me()||act[0].id,category:'food',split:{mode:'equal',parts:{}}};
   var mode=(ex.split&&ex.split.mode)||'equal', parts=Object.assign({},(ex.split&&ex.split.parts)||{});
   if(!editing) act.forEach(function(m){parts[m.id]=1;});
@@ -470,6 +481,7 @@ function openExpense(ex){
 
 function openSettleForm(p){
   var s=state(), act=activeMembers(s), b=balances(s);
+  if(act.length<2){toast('This group hasn\u2019t loaded yet. Check the sheet connection.');return;}
   function opts(sel){return act.map(function(m){return '<option value="'+m.id+'"'+(m.id===sel?' selected':'')+'>'+esc(m.name)+(m.id===me()?' (you)':'')+'</option>';}).join('');}
   var to=p.to||(act.filter(function(m){return m.id!==p.from;})[0]||{}).id;
   openSheet('<h3>💸 Record a payment</h3><p class="muted small" style="margin-top:0">Money paid back outside the app (cash, bank transfer, MobilePay…). Part payments are fine.</p>'+
